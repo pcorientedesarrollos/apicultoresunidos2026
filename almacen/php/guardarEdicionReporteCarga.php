@@ -99,6 +99,10 @@ try {
         throw new Exception($con->errorInfo());
     }
 
+    $sqlLoteAnterior = $con->prepare("SELECT lote FROM $entradaysalida_tabla WHERE idReporte = :idReporte");
+    $sqlLoteAnterior->execute([':idReporte' => $info[0]->idReporte]);
+    $loteAnterior = (string) $sqlLoteAnterior->fetchColumn();
+
     $sqlReporteDescarga = $con->prepare("UPDATE $entradaysalida_tabla SET fechaImpresion = :fechaImpresion, horaInicio = :horaInicio, responsable = :responsable, supervisor = :supervisor, idOperador = :idOperador,
     idPlaca = :idPlaca, marca = :marca, modelo = :modelo,
     contenedor = :contenedor, sello = :sello, lote = :lote, observaciones = :observaciones, horaFinal = :horaFinal,
@@ -124,6 +128,18 @@ try {
     if ($sqlReporteDescarga == FALSE) {
         throw new Exception($con->errorInfo());
     }
+
+    // La lista de pesos se crea con el lote que tenía la carga; si la carga se edita después, se propaga
+    // solo a listas sin lote o con el lote anterior, para no pisar correcciones hechas en la lista.
+    $sqlLista = $con->prepare("UPDATE listadepesos SET lote = :lote
+        WHERE idReporteCarga = :idReporte AND tipoMiel = :tipoMiel
+        AND (IFNULL(lote, '') = '' OR lote = :loteAnterior)");
+    $sqlLista->execute([
+        ':lote' => $info[0]->lote,
+        ':idReporte' => $info[0]->idReporte,
+        ':tipoMiel' => $info[0]->producto,
+        ':loteAnterior' => $loteAnterior,
+    ]);
 
     $con->commit();
     echo json_encode(['error' => false, 'message' => 'Los datos han sido actualizados']);
