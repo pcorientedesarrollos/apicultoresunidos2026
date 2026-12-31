@@ -27,6 +27,9 @@ class conePDO
 		/**ERPOM 2019 */
 		// $baseDeDatos = 'erpom2019';
 
+		$logFile = __DIR__ . '/conexion_debug.log';
+		$t0 = microtime(true);
+
 		try {
 
 // 			LOCAL
@@ -41,18 +44,30 @@ class conePDO
 			$dsn = 'mysql:host=3.13.152.128;dbname=' . $baseDeDatos;
 			$username = 'root';
 			$password = 'Oriente65';
+// 			AMAZON - hostname (prueba 2026-07-28: fallo con 500 crudo, DNS cuelga bajo PHP - revertido)
+// 			$dsn = 'mysql:host=dbpcoriente.ct5sef54k5xo.us-east-2.rds.amazonaws.com;dbname=' . $baseDeDatos;
+// 			$username = 'root';
+// 			$password = 'Oriente65';
 // 			PRUEBAS DE DREAMHOST
 // 			$dsn = 'mysql:host=178.62.105.229;dbname=' . $baseDeDatos;
 // 			$username = 'pco';
 // 			$password = 'Oriente65$';
-			$pdo = new PDO($dsn, $username, $password);
+			$pdo = new PDO($dsn, $username, $password, [
+				PDO::ATTR_TIMEOUT => 5,
+			]);
 			$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 			$pdo->exec("SET NAMES 'UTF8'");
+
+			$ms = round((microtime(true) - $t0) * 1000);
+			error_log(date('Y-m-d H:i:s') . " OK duracion={$ms}ms database={$baseDeDatos} script=" . ($_SERVER['SCRIPT_NAME'] ?? '?') . PHP_EOL, 3, $logFile);
+
 			return $pdo;
 		} catch (PDOException $e) {
-			echo $e->getMessage();
-			echo "<br>";
-			echo 'Fuera de servicio la base de datos...';
+			$ms = round((microtime(true) - $t0) * 1000);
+			error_log(date('Y-m-d H:i:s') . " FALLO duracion={$ms}ms database={$baseDeDatos} script=" . ($_SERVER['SCRIPT_NAME'] ?? '?') . " mensaje=" . $e->getMessage() . PHP_EOL, 3, $logFile);
+			http_response_code(200);
+			header('Content-Type: application/json');
+			echo json_encode(['error' => true, 'message' => 'No se pudo conectar a la base de datos']);
 			exit;
 		}
 	}
