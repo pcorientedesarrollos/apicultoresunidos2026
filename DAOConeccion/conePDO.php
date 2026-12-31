@@ -58,9 +58,6 @@ class conePDO
 			$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 			$pdo->exec("SET NAMES 'UTF8'");
 
-			$ms = round((microtime(true) - $t0) * 1000);
-			error_log(date('Y-m-d H:i:s') . " OK duracion={$ms}ms database={$baseDeDatos} script=" . ($_SERVER['SCRIPT_NAME'] ?? '?') . PHP_EOL, 3, $logFile);
-
 			return $pdo;
 		} catch (PDOException $e) {
 			$ms = round((microtime(true) - $t0) * 1000);
