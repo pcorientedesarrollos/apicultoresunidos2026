@@ -1,7 +1,4 @@
 Options +FollowSymLinks
-RewriteEngine on
-RewriteCond %{HTTP_HOST} ^apicultoresunidos.com [NC]
-RewriteRule ^(.*)$ http://www.apicultoresunidos.com/$1 [R=301,L]
 
 <FilesMatch "\.(jpg|png|jpeg|css)$">
 Header set Cache-Control "private, max-age=604800"
